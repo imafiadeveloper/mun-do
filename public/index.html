@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>FeaturesticShield — Runtime Console</title>
+<style>
+  :root {
+    /* Apple iOS HIG Light Frosted Palette */
+    --bg:#F2F2F7; --surface:rgba(255,255,255,.84); --card:#FFFFFF; --elev:#F9F9FB;
+    --border:rgba(60,60,67,.11); --text:#1C1C1E; --text2:#3A3A3C; --muted:#8E8E93;
+    --accent:#007AFF; --accent2:#0051D5; --green:#34C759; --red:#FF3B30; --amber:#FF9500;
+    --r:18px; --rs:12px; --ease:cubic-bezier(.22,1,.36,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,'SF Pro Text','Inter','Segoe UI',sans-serif;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+  button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+  .hidden{display:none!important}.mono{font-family:'SF Mono',ui-monospace,Menlo,monospace}
+  .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(180deg,#F5F6FA 0%,#ECEEF5 100%)}
+  .auth{width:100%;max-width:380px;background:var(--card);border:1px solid var(--border);border-radius:22px;padding:30px;box-shadow:0 18px 48px rgba(0,0,0,.07);animation:in .38s var(--ease) both}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(52,199,89,.12);color:#1E8E3E;font-size:11px;font-weight:600}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+  .auth h1{font-size:22px;margin:14px 0 4px;font-weight:700;letter-spacing:-.025em}
+  .auth p{color:var(--muted);font-size:13px;margin-bottom:22px}
+  label{display:block;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--muted);margin-bottom:6px}
+  .field{margin-bottom:14px}
+  input[type=text],input[type=password],input[type=number],.input,.select{width:100%;background:var(--elev);border:1px solid var(--border);border-radius:var(--rs);padding:10px 13px;outline:none;transition:border-color .16s,box-shadow .16s,background .16s;color:var(--text)}
+  input:focus,.input:focus,.select:focus{background:#fff;border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,122,255,.15)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:var(--rs);background:var(--accent);color:#fff;font-weight:600;font-size:13px;transition:transform .14s var(--ease),opacity .14s,background .14s}
+  .btn:hover{background:#006AE0}.btn:active{transform:scale(.97)}.btn.full{width:100%;margin-top:6px}
+  .btn.sec{background:#EFEFF4;color:var(--text);border:1px solid rgba(60,60,67,.08)}
+  .btn.sec:hover{background:#E5E5EA}
+  .btn.dgr{background:rgba(255,59,48,.10);color:var(--red)}
+  .btn.dgr:hover{background:rgba(255,59,48,.16)}
+  .btn.sm{padding:6px 11px;font-size:12px;border-radius:9px}
+  .shell{display:flex;min-height:100vh}
+  .sidebar{position:fixed;inset:0 auto 0 0;width:244px;background:rgba(255,255,255,.97);border-right:1px solid var(--border);padding:18px 12px;display:flex;flex-direction:column;z-index:30;transition:transform .2s var(--ease)}
+  .logo{display:flex;align-items:center;gap:10px;padding:6px 8px 16px;border-bottom:1px solid var(--border);margin-bottom:10px}
+  .logo i{display:flex;width:36px;height:36px;border-radius:10px;background:var(--accent);align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:700;font-size:13px;box-shadow:0 4px 12px rgba(0,122,255,.22)}
+  .logo strong{display:block;font-size:14px;font-weight:700;letter-spacing:-.01em}.logo span{font-size:11px;color:var(--muted)}
+  .nav{display:flex;flex-direction:column;gap:2px}
+  .nav-section{font-size:11px;font-weight:600;color:var(--muted);padding:12px 10px 4px}
+  .nav button{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;color:var(--text2);font-weight:500;font-size:13px;text-align:left;transition:background .14s,color .14s}
+  .nav button:hover{background:rgba(0,0,0,.04);color:var(--text)}
+  .nav button.active{background:rgba(0,122,255,.11);color:var(--accent);font-weight:600}
+  .spacer{flex:1}.foot{padding:10px 8px;border-top:1px solid var(--border);font-size:11px;color:var(--muted)}
+  .main{margin-left:244px;display:flex;flex-direction:column;min-width:0;flex:1}
+  .top{position:sticky;top:0;z-index:20;height:56px;background:rgba(255,255,255,.96);border-bottom:1px solid var(--border);padding:0 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .top strong{font-size:16px;font-weight:600;letter-spacing:-.01em}.top small{display:block;color:var(--muted);font-size:11px}
+  .menu{display:none;padding:7px;border:1px solid var(--border);border-radius:9px;background:#fff}
+  .content{padding:22px;max-width:1180px;width:100%;margin:0 auto}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:0 1px 4px rgba(0,0,0,.03);transition:transform .16s var(--ease),box-shadow .16s}
+  .kpi:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.05)}
+  .kpi span{font-size:11px;font-weight:600;color:var(--muted)}
+  .kpi b{display:block;font-size:26px;font-weight:700;margin-top:4px;letter-spacing:-.02em;color:var(--text)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:16px;box-shadow:0 1px 6px rgba(0,0,0,.03);animation:in .28s var(--ease) both}
+  .card h2{font-size:16px;font-weight:600;letter-spacing:-.015em;margin-bottom:2px}.card .sub{font-size:12px;color:var(--muted);margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .tw{overflow-x:auto;border:1px solid var(--border);border-radius:var(--rs)}
+  table{width:100%;border-collapse:collapse;min-width:560px;font-size:13px}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--border)}
+  th{background:var(--elev);color:var(--muted);font-size:11px;font-weight:600}
+  tr:last-child td{border-bottom:0}tr:hover td{background:rgba(0,122,255,.025)}
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(52,199,89,.13);color:#1E8E3E}
+  .pill.off{background:rgba(255,59,48,.11);color:var(--red)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .log{max-height:320px;overflow:auto;font-size:12px}
+  .log div{padding:8px 0;border-top:1px solid var(--border)}
+  .log-row{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-top:1px solid var(--border)}
+  .log-row:first-child{border-top:0}
+  .log-main{flex:1;min-width:0}
+  .log-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px}
+  .tag-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:600;white-space:nowrap}
+  .tag-so{background:rgba(255,59,48,.12);color:var(--red)}
+  .tag-sdk{background:rgba(0,122,255,.11);color:var(--accent)}
+  .tag-loader{background:rgba(255,149,0,.13);color:#C97000}
+  .tag-info{background:rgba(52,199,89,.13);color:#1E8E3E}
+  .dl{flex-shrink:0;padding:4px 9px;border-radius:7px;border:1px solid var(--border);background:var(--elev);color:var(--text2);font-size:10px;font-weight:600}
+  .toast{position:fixed;bottom:20px;right:20px;z-index:99;background:rgba(28,28,30,.92);backdrop-filter:blur(12px);color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;font-weight:500;display:none;box-shadow:0 10px 28px rgba(0,0,0,.18);animation:in .2s var(--ease)}
+  .ico{width:16px;height:16px;flex-shrink:0;display:inline-block;vertical-align:middle}
+  .ico-lg{width:20px;height:20px}
+  .icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .select{cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:30px}
+  .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .section-head .row{margin:0}
+  .card-head-icon{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:rgba(0,122,255,.10);color:var(--accent)}
+  .top-title{display:flex;align-items:center;gap:10px}
+  .key-banner{background:rgba(0,122,255,.07);border:1px solid rgba(0,122,255,.22);border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  @keyframes in{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+  @media(max-width:900px){
+    .sidebar{transform:translate3d(-100%,0,0)}.sidebar.open{transform:none}.main{margin-left:0}
+    .menu{display:inline-flex}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .content{padding:14px}.top{padding:0 12px}
+  }
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+<!-- SVG icon sprite: referenced via <use href="#i-name"> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m21 8-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></symbol>
+    <symbol id="i-device" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-slash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10 10 0 0 1 12 20c-7 0-11-8-11-8a18 18 0 0 1 5-6M9.9 4.2A10 10 0 0 1 12 4c7 0 11 8 11 8a18 18 0 0 1-2 3M9.9 9.9a3 3 0 0 0 4.2 4.2M1 1l22 22"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8-8M17 5l2 2M15 7l2 2"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21h-4v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3v-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3h4v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1H21v4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  </defs>
+</svg>
+</head>
+<body>
+<div id="loginView" class="wrap">
+  <div class="auth">
+    <span class="badge"><span class="dot"></span> System Online</span>
+    <h1 id="loginBrandTitle">FeaturesticShield</h1>
+    <p>Loader runtime &amp; telemetry console</p>
+    <div class="field"><label>Username</label><input id="u" type="text" autocomplete="username" /></div>
+    <div class="field"><label>Password</label><input id="p" type="password" autocomplete="current-password" /></div>
+    <button class="btn full" id="loginBtn">Sign In</button>
+    <div id="loginErr" style="color:var(--red);font-size:12px;margin-top:10px"></div>
+  </div>
+</div>
+
+<div id="appView" class="shell hidden">
+  <aside id="sidebar" class="sidebar">
+    <div>
+      <div class="logo"><i>FX</i><div><strong id="sidebarBrandTitle">FEATURESTIC</strong><span>Shield Console</span></div></div>
+      <nav class="nav">
+        <div class="nav-section">Operations</div>
+        <button class="active" data-tab="overview"><svg class="ico"><use href="#i-grid"/></svg> Overview</button>
+        <button data-tab="loaders"><svg class="ico"><use href="#i-box"/></svg> Loaders</button>
+        <button data-tab="configured"><svg class="ico"><use href="#i-shield"/></svg> Configured Loaders</button>
+        <div class="nav-section">Security</div>
+        <button data-tab="apikeys"><svg class="ico"><use href="#i-key"/></svg> API Keys</button>
+        <div class="nav-section">Monitoring</div>
+        <button data-tab="logs"><svg class="ico"><use href="#i-activity"/></svg> Live Logs</button>
+        <button data-tab="audit"><svg class="ico"><use href="#i-list"/></svg> Audit Trail</button>
+        <div class="nav-section">System</div>
+        <button data-tab="settings"><svg class="ico"><use href="#i-settings"/></svg> Settings</button>
+      </nav>
+    </div>
+    <div><div class="spacer"></div><div class="foot">Signed session · 12h</div>
+      <button class="btn sec sm" style="width:100%;margin-top:8px" id="logoutBtn">Sign Out</button></div>
+  </aside>
+  <div class="main">
+    <header class="top"><div class="top-title"><button class="menu" id="menuBtn" aria-label="Menu"><svg class="ico ico-lg"><use href="#i-menu"/></svg></button><div><strong id="crumb">Overview</strong><small>Runtime shield administration</small></div></div><span class="badge"><span class="dot"></span> ONLINE</span></header>
+    <main class="content">
+      <section class="kpis" data-pane="overview">
+        <div class="kpi"><span>Active Loaders</span><b id="sLoaders">0</b></div>
+        <div class="kpi"><span>Shield Enforced</span><b id="sShield">0</b></div>
+        <div class="kpi"><span>Telemetry Logs</span><b id="sLogs">0</b></div>
+      </section>
+
+      <section data-pane="overview" class="card premium-card">
+        <div class="section-head"><div class="row">
+          <span class="card-head-icon"><svg class="ico"><use href="#i-activity"/></svg></span>
+          <div><h2>Live Activity</h2><div class="sub">Telemetry on the <b>Live Logs</b> tab · one place, no duplicates</div></div>
+        </div><button class="btn sec sm icon-btn" id="goLogsBtn"><svg class="ico"><use href="#i-list"/></svg> Open Logs</button></div>
+        <div class="grid" style="gap:10px">
+          <div class="kpi" style="margin:0"><span>SHIELD LOGS</span><b id="ovLogs">0</b></div>
+          <div class="kpi" style="margin:0"><span>CRACK / TAMPER</span><b id="ovCrack">0</b></div>
+          <div class="kpi" style="margin:0"><span>.SO CRASHES</span><b id="ovSo">0</b></div>
+          <div class="kpi" style="margin:0"><span>BUG / ISSUES</span><b id="ovBug">0</b></div>
+        </div>
+      </section>
+
+      <section data-pane="loaders" class="card">
+        <h2 style="margin-bottom:14px">Configure Loader</h2>
+        <div class="grid" style="gap:12px">
+          <div class="field" style="margin:0"><label>Client / Slot ID (optional)</label><input id="f-slug" type="text" placeholder="Auto-generated if blank" /></div>
+          <div class="field" style="margin:0"><label>Display Name</label><input id="f-name" type="text" placeholder="Loader display name" /></div>
+          <div class="field" style="margin:0"><label>Application Package</label><input id="f-pkg" type="text" placeholder="com.example.loader" /></div>
+          <div class="field" style="margin:0"><label>Login Panel URL (Collection Link)</label><input id="f-login" type="text" placeholder="https://panel.example.com/connect" /></div>
+          <div class="field" style="margin:0">
+            <label>Select your SDK (.aar)</label>
+            <div class="row" style="gap:8px">
+              <button class="btn sec sm" type="button" id="sdk-pick-box" onclick="pickSdkPreset('box')">Box</button>
+              <button class="btn sec sm" type="button" id="sdk-pick-mundo" onclick="pickSdkPreset('mundo')">Mundo</button>
+            </div>
+            <input id="f-aar" type="hidden" />
+          </div>
+          <div class="field" style="margin:0"><label>Bot / Owner User ID</label><input id="f-tg" type="text" placeholder="Owner ID" /></div>
+          <div class="field" style="margin:0"><label>Slot Validity (Days, optional)</label><input id="f-expdays" class="input" type="number" min="0" inputmode="numeric" placeholder="Custom days (blank = No Expiry)" /></div>
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn icon-btn" id="saveLoader"><svg class="ico"><use href="#i-check"/></svg> Save Loader</button>
+          <button class="btn sec sm" type="button" onclick="resetLoaderForm()">New / Clear</button>
+        </div>
+      </section>
+
+      <section data-pane="configured" class="card">
+        <div id="newSlotLinkBanner" class="key-banner hidden" style="margin-bottom:12px">
+          <div><strong style="font-size:12px">Unique Slot Connect Link (put this in your Loader):</strong><div id="newSlotLinkVal" class="mono" style="font-size:12px;margin-top:3px;word-break:break-all"></div></div>
+          <button class="btn sec sm" onclick="copyNewSlotLink()">Copy</button>
+        </div>
+        <h2>Configured Loaders</h2><div class="sub">All configured loader slots, validity, and quick actions</div>
+        <div class="tw"><table><thead><tr><th>Slot / Name</th><th>Package</th><th>Status / Expiry</th><th>Actions</th></tr></thead><tbody id="loadersBody"></tbody></table></div>
+      </section>
+      <section data-pane="configured" class="card">
+        <div class="section-head"><div><h2>Gateway Proxy Logs</h2><div class="sub">Stage-by-stage auth, key release, and payload events (auto-deleted after 24h)</div></div><div class="row" style="margin:0"><button class="btn sec sm" onclick="loadGatewayLogs()">Refresh</button><button class="btn dgr sm" onclick="clearGatewayLogs()">Clear Logs</button></div></div>
+        <div class="log" id="gwLogsBody"></div>
+      </section>
+
+      <section data-pane="apikeys" class="card">
+        <h2>API Keys</h2><div class="sub">Generate full-access tokens (<span class="mono">fgp_...</span>) with optional expiry</div>
+        <div class="row" style="margin-bottom:14px">
+          <input id="apiKeyName" class="input" type="text" placeholder="Key label (e.g. AI Control Key)" style="flex:1;min-width:180px" />
+          <select id="apiKeyTtl" class="select" style="width:auto;min-width:130px" onchange="document.getElementById('apiKeyCustomHrs').classList.toggle('hidden',this.value!=='custom')">
+            <option value="0">Never Expires</option>
+            <option value="1">1 Hour</option>
+            <option value="24">24 Hours</option>
+            <option value="168">7 Days</option>
+            <option value="720">30 Days</option>
+            <option value="custom">Custom (Hours)</option>
+          </select>
+          <input id="apiKeyCustomHrs" class="input hidden" type="text" placeholder="Hours (e.g. 12)" style="width:120px" />
+          <button class="btn icon-btn" onclick="createApiKey()"><svg class="ico"><use href="#i-key"/></svg> Generate Key</button>
+        </div>
+        <div id="newApiKeyBanner" class="key-banner hidden">
+          <div><strong style="font-size:12px">Copy your new API key now (shown once):</strong><div id="newApiKeyVal" class="mono" style="font-size:12px;margin-top:3px;word-break:break-all"></div></div>
+          <button class="btn sec sm" onclick="copyNewApiKey()">Copy</button>
+        </div>
+        <div class="tw"><table><thead><tr><th>Name</th><th>Prefix</th><th>Status</th><th>Expires</th><th>Last Used</th><th>Actions</th></tr></thead><tbody id="apiKeysBody"></tbody></table></div>
+      </section>
+
+      <section data-pane="logs" class="card">
+        <div class="row" style="justify-content:space-between">
+          <div><h2>Live Telemetry Logs</h2><div class="sub">Loader start → end, SDK &amp; native events • archived to B2</div></div>
+          <div class="row" style="margin:0">
+            <select id="logCategoryFilter" class="select" style="width:auto;padding:7px 10px;font-size:12px">
+              <option value="">All SDKs</option>
+              <option value="mundo">Mundo SDK</option>
+              <option value="box">FeaturesticBox SDK</option>
+              <option value="loader">Loader</option>
+              <option value="shield">Shield SDK</option>
+              <option value="sdk">Other SDK</option>
+            </select>
+            <input id="logLoaderPkgFilter" class="input" style="width:auto;max-width:160px;padding:7px 10px;font-size:12px" placeholder="loader package" />
+            <input id="logLoaderFilter" class="input" style="width:auto;max-width:120px;padding:7px 10px;font-size:12px" placeholder="loader slug" />
+            <input id="logSearchFilter" class="input" style="width:auto;max-width:150px;padding:7px 10px;font-size:12px" placeholder="search keyword" />
+            <select id="logTagFilter" class="select" style="width:auto;padding:7px 10px;font-size:12px">
+              <option value="">All Tags</option>
+              <option value="crack/tamper">Crack / Tamper</option>
+              <option value="bug/issue">Bug / Issue</option>
+              <option value="so crash">.so Crash</option>
+              <option value="sdk crash">SDK Crash</option>
+              <option value="loader crash">Loader Crash</option>
+              <option value="info">Info</option>
+            </select>
+            <button class="btn sec sm" id="toggleLogsBtn">Logs: OFF</button>
+            <button class="btn sec sm" id="refreshLogs">Refresh</button>
+            <button class="btn dgr sm" id="clearLogsBtn">Clear Logs</button>
+          </div>
+        </div>
+        <div class="log" id="logsBody"></div>
+      </section>
+
+      <section data-pane="audit" class="card">
+        <div class="section-head">
+          <div><h2>Audit Trail</h2><div class="sub">Admin &amp; system activity history</div></div>
+          <div class="row">
+            <input id="auditSearch" class="input" type="text" placeholder="Filter actor or action..." style="width:180px;padding:7px 10px;font-size:12px" oninput="renderAudit()" />
+            <button class="btn sec sm" onclick="loadAudit()">Refresh</button>
+            <button class="btn dgr sm" onclick="clearAudit()">Clear Audit</button>
+          </div>
+        </div>
+        <div class="tw"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Details</th><th>IP</th></tr></thead><tbody id="auditBody"></tbody></table></div>
+      </section>
+
+      <section data-pane="settings" class="card">
+        <h2>Panel Settings</h2><div class="sub">Customize panel name and update admin credentials</div>
+        <div class="grid" style="gap:12px;margin-bottom:14px">
+          <div class="field" style="margin:0"><label>Panel Name</label><input id="setPanelName" type="text" placeholder="Panel display name" /></div>
+          <div class="field" style="margin:0"><label>Admin Username</label><input id="setUsername" type="text" placeholder="Admin username" /></div>
+          <div class="field" style="margin:0"><label>Current Password (for credential changes)</label><input id="setCurPass" type="password" placeholder="Current password" /></div>
+          <div class="field" style="margin:0"><label>New Password (optional)</label><input id="setNewPass" type="password" placeholder="Min 6 characters" /></div>
+        </div>
+        <button class="btn icon-btn" onclick="saveSettings()"><svg class="ico"><use href="#i-check"/></svg> Save Settings</button>
+      </section>
+    </main>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+let token = localStorage.getItem('fs_token') || '';
+let loaders = [];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2600)}
+async function api(url, opts={}){
+  opts.headers=Object.assign({'Content-Type':'application/json','Authorization':'Bearer '+token},opts.headers||{});
+  const r=await fetch(url,opts);
+  if(r.status===401){logout();throw new Error('Session expired')}
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'Request failed');
+  return d;
+}
+async function login(){
+  const b={username:document.getElementById('u').value.trim(),password:document.getElementById('p').value};
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error||'Login failed');
+    token=d.token;localStorage.setItem('fs_token',token);
+    document.getElementById('loginErr').textContent='';
+    await boot();
+  }catch(e){document.getElementById('loginErr').textContent=e.message}
+}
+function logout(){token='';localStorage.removeItem('fs_token');document.getElementById('appView').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden')}
+async function boot(){
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('appView').classList.remove('hidden');
+  const d=await api('/api/state');
+  loaders=d.loaders||[];
+  document.getElementById('sLoaders').textContent=loaders.length;
+  document.getElementById('sShield').textContent=loaders.filter(l=>l.active!==false).length;
+  document.getElementById('sLogs').textContent=d.stats?.logs||0;
+  renderLoaders();loadLogs();applyTab('overview');
+}
+function formatExpiry(exp){
+  if(!exp)return 'No Expiry';
+  const d=new Date(exp);if(isNaN(d.getTime()))return 'No Expiry';
+  const diff=d.getTime()-Date.now();
+  if(diff<=0)return 'EXPIRED';
+  const days=Math.ceil(diff/86400000);
+  return days+'d left ('+d.toISOString().slice(0,10)+')';
+}
+function renderLoaders(){
+  document.getElementById('loadersBody').innerHTML=loaders.map(l=>{
+    const expired=l.expires_at&&new Date(l.expires_at).getTime()<=Date.now();
+    const off=l.active===false||expired;
+    return `<tr><td style="padding:7px 10px"><strong>${esc(l.slug)}</strong><span style="color:var(--muted);font-size:11px;margin-left:6px">${esc(l.name)}${l.owner_telegram_id?' · '+esc(l.owner_telegram_id):''}</span></td>
+    <td class="mono" style="padding:7px 10px;font-size:12px">${esc(l.package_name)}</td>
+    <td style="padding:7px 10px"><span class="pill ${off?'off':''}">${expired?'EXPIRED':(l.active!==false?'ACTIVE':'DISABLED')}</span><span style="color:var(--muted);font-size:11px;margin-left:6px">${esc(formatExpiry(l.expires_at))}</span></td>
+    <td style="padding:7px 10px"><div class="row" style="gap:5px;flex-wrap:nowrap">
+      <button class="btn sec sm" onclick="copySlotLink('${esc(l.slug)}')">Copy Link</button>
+      <button class="btn sec sm" onclick="extendLoader('${esc(l.slug)}')">Extend</button>
+      <button class="btn sec sm" data-edit="${esc(l.slug)}">Edit</button>
+      <button class="btn sec sm" onclick="toggleLoader('${esc(l.slug)}')">${l.active!==false?'Disable':'Enable'}</button>
+      <button class="btn dgr sm" data-del="${esc(l.slug)}">Delete</button>
+    </div></td></tr>`;
+  }).join('')||'<tr><td colspan="4" style="color:var(--muted)">No loaders configured.</td></tr>';
+}
+async function extendLoader(slug){
+  const raw=prompt('Extend slot "'+slug+'" by how many days?','30');
+  if(raw===null)return;
+  const days=Number(String(raw).trim());
+  if(!Number.isFinite(days)||days<=0){toast('Enter valid days (> 0)');return;}
+  try{await api('/api/loaders/'+encodeURIComponent(slug)+'/extend',{method:'POST',body:JSON.stringify({days})});toast('Extended by '+days+'d');await boot();applyTab('configured');}
+  catch(e){toast(e.message)}
+}
+function pickSdkPreset(sdk){
+  const map={box:'r2://so/runtime/box.aar',mundo:'r2://so/runtime/mundo.aar'};
+  const v=map[sdk]||'';
+  document.getElementById('f-aar').value=v;
+  updateSdkButtons(v);
+}
+function updateSdkButtons(val){
+  const v=String(val||'').trim();
+  const bBox=document.getElementById('sdk-pick-box'),bMundo=document.getElementById('sdk-pick-mundo');
+  if(bBox) bBox.className=(v.includes('runtime/box.aar')||v.includes('runtime.aar'))?'btn sm':'btn sec sm';
+  if(bMundo) bMundo.className=v.includes('runtime/mundo.aar')?'btn sm':'btn sec sm';
+}
+function resetLoaderForm(){
+  for(const id of ['f-slug','f-name','f-pkg','f-login','f-aar','f-tg','f-expdays'])document.getElementById(id).value='';
+  updateSdkButtons('');
+}
+function editLoader(slug){
+  const l=loaders.find(x=>x.slug===slug);if(!l)return;
+  for(const [k,v] of Object.entries({'f-slug':l.slug,'f-name':l.name,'f-pkg':l.package_name,'f-login':l.login_panel_url,'f-aar':l.upstream_aar_url,'f-tg':l.owner_telegram_id}))document.getElementById(k).value=v||'';
+  document.getElementById('f-expdays').value='';
+  updateSdkButtons(l.upstream_aar_url||'');
+  applyTab('loaders');
+  document.querySelector('[data-pane=loaders]')?.scrollIntoView({behavior:'smooth'});
+}
+async function toggleLoader(slug){
+  try{await api('/api/loaders/'+encodeURIComponent(slug)+'/toggle',{method:'PATCH'});toast('Loader status updated');await boot();applyTab('configured');}
+  catch(e){toast(e.message)}
+}
+async function saveLoader(){
+  const g=id=>document.getElementById(id).value.trim();
+  const pkg=g('f-pkg');
+  let slug=g('f-slug').toLowerCase().replace(/[^a-z0-9_-]/g,'');
+  if(!slug && pkg) slug=pkg.split('.').filter(Boolean).slice(-2).join('-').toLowerCase().replace(/[^a-z0-9_-]/g,'')||'loader';
+  const b={
+    slug:slug,
+    name:g('f-name')||slug,
+    packageName:pkg,
+    loginPanelUrl:g('f-login'),
+    upstreamAarUrl:g('f-aar'),
+    ownerTelegramId:g('f-tg'),
+    expiryDays:g('f-expdays'),
+    active:true,
+    blockOnTamper:true,
+    enableWatchdog:true
+  };
+  try{
+    const d=await api('/api/loaders',{method:'POST',body:JSON.stringify(b)});
+    resetLoaderForm();toast('Loader saved');await boot();applyTab('configured');
+    if(d.connect_url){
+      document.getElementById('newSlotLinkVal').textContent=d.connect_url;
+      document.getElementById('newSlotLinkBanner').classList.remove('hidden');
+      navigator.clipboard?.writeText(d.connect_url).catch(()=>{});
+    }
+  }
+  catch(e){toast(e.message)}
+}
+function copyNewSlotLink(){
+  const v=document.getElementById('newSlotLinkVal').textContent.trim();
+  if(!v)return;
+  navigator.clipboard?.writeText(v).then(()=>toast('Connect link copied')).catch(()=>toast(v));
+}
+function copySlotLink(slug){
+  const l=loaders.find(x=>x.slug===slug);if(!l)return;
+  const tok=l.connect_secret||l.slug;
+  const url=location.origin+'/s/'+encodeURIComponent(tok);
+  navigator.clipboard?.writeText(url).then(()=>toast('Copied: '+url)).catch(()=>prompt('Slot Connect Link:',url));
+}
+async function soTicket(slug){
+  try{const d=await api('/api/so-ticket/'+encodeURIComponent(slug));toast(location.origin+'/api/so/'+encodeURIComponent(slug)+'?ticket='+d.ticket.slice(0,12)+'… (header x-so-ticket)')}
+  catch(e){toast(e.message)}
+}
+let _logsCache = [];
+function tagClass(tag){
+  if(tag==='so crash')return 'tag-so';
+  if(tag==='sdk crash')return 'tag-sdk';
+  if(tag==='loader crash')return 'tag-loader';
+  if(tag==='crack/tamper')return 'tag-so';
+  if(tag==='bug/issue')return 'tag-sdk';
+  return 'tag-info';
+}
+function categoryClass(cat){
+  if(cat==='mundo')return 'tag-sdk';
+  if(cat==='box')return 'tag-so';
+  if(cat==='loader')return 'tag-loader';
+  return 'tag-info';
+}
+function logRow(l, compact){
+  return `<div class="log-row">
+    <div class="log-main">
+      <div class="log-meta">
+        <span class="tag-badge ${categoryClass(l.category)}">${esc(l.category||'sdk')}</span>
+        <span class="tag-badge ${tagClass(l.tag)}">${esc(l.tag||'info')}</span>
+        <span class="tag-badge tag-loader">${esc(l.loaderPkg||l.loaderSlug||'default')}</span>
+        <strong style="color:var(--accent2);font-size:11px">[${esc(l.level||'INFO')}]</strong>
+        <span style="font-size:11px;color:var(--text2)">${esc(l.pkg||'-')}</span>
+        <span style="font-size:10px;color:var(--muted)">${esc(l.ts||'')}</span>
+      </div>
+      <div style="font-size:12px;color:var(--text2);word-break:break-word;${compact?'max-height:52px;overflow:hidden':''}">${esc(l.message||'')}</div>
+    </div>
+    ${compact?'':`<button class="dl" onclick="downloadLog(${Number(l.id)})">Download</button>`}
+  </div>`;
+}
+function downloadLog(id){
+  const l=_logsCache.find(x=>x.id===id); if(!l)return;
+  const text=JSON.stringify(l,null,2);
+  const blob=new Blob([text],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=`shield-log-${l.id}-${String(l.tag||'info').replace(/\s+/g,'-')}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  toast('Log downloaded');
+}
+async function loadLogs(){
+  const tag=(document.getElementById('logTagFilter')?.value||'').trim();
+  const loaderSlug=(document.getElementById('logLoaderFilter')?.value||'').trim().toLowerCase();
+  const category=(document.getElementById('logCategoryFilter')?.value||'').trim().toLowerCase();
+  const loaderPkg=(document.getElementById('logLoaderPkgFilter')?.value||'').trim();
+  const q=(document.getElementById('logSearchFilter')?.value||'').trim();
+  const qs=[tag?'tag='+encodeURIComponent(tag):'',loaderSlug?'loaderSlug='+encodeURIComponent(loaderSlug):'',
+    category?'category='+encodeURIComponent(category):'', loaderPkg?'loaderPkg='+encodeURIComponent(loaderPkg):'',
+    q?'q='+encodeURIComponent(q):''].filter(Boolean).join('&');
+  try{
+    const d=await api('/api/logs'+(qs?'?'+qs:''));
+    const tb=document.getElementById('toggleLogsBtn');
+    if(tb){tb.textContent=d.logs_enabled?'Logs: ON':'Logs: OFF';tb.className='btn sm '+(d.logs_enabled?'':'sec');}
+    _logsCache=d.logs||[];
+    const el=document.getElementById('logsBody');
+    if(el)el.innerHTML=_logsCache.length?_logsCache.map(l=>logRow(l,false)).join(''):'<div style="color:var(--muted)">No logs for this tag.</div>';
+    // Overview stats (no duplicate log list - logs live only on the Live Logs tab)
+    const setStat=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val;};
+    setStat('ovLogs', _logsCache.length);
+    setStat('ovCrack', _logsCache.filter(l=>l.tag==='crack/tamper').length);
+    setStat('ovSo', _logsCache.filter(l=>l.tag==='so crash').length);
+    setStat('ovBug', _logsCache.filter(l=>l.tag==='bug/issue').length);
+  }catch(e){toast(e.message)}
+}
+function applyTab(tab, btn){
+  const buttons=document.querySelectorAll('.nav button');
+  buttons.forEach(n=>n.classList.toggle('active', btn ? n===btn : n.dataset.tab===tab));
+  const active=btn||document.querySelector(`.nav button[data-tab="${tab}"]`);
+  const crumb=document.getElementById('crumb'); if(crumb&&active)crumb.textContent=active.textContent.trim();
+  document.querySelectorAll('[data-pane]').forEach(p=>p.classList.toggle('hidden',p.dataset.pane!==tab));
+  document.getElementById('sidebar')?.classList.remove('open');
+  if(tab==='configured')loadGatewayLogs();
+  else if(tab==='apikeys')loadApiKeys();
+  else if(tab==='audit')loadAudit();
+  else if(tab==='settings')loadSettings();
+  else if(tab==='logs')loadLogs();
+}
+let _auditCache=[];
+async function loadAudit(){
+  try{const d=await api('/api/audit');_auditCache=d.audit||[];renderAudit();}
+  catch(e){}
+}
+function renderAudit(){
+  const q=(document.getElementById('auditSearch')?.value||'').trim().toLowerCase();
+  const rows=_auditCache.filter(a=>!q||String(a.actor||'').toLowerCase().includes(q)||String(a.action||'').toLowerCase().includes(q)||String(a.details||'').toLowerCase().includes(q));
+  document.getElementById('auditBody').innerHTML=rows.map(a=>`
+    <tr>
+      <td class="mono" style="font-size:11px;white-space:nowrap">${esc(String(a.ts||'').replace('T',' ').slice(0,19))}</td>
+      <td><strong>${esc(a.actor||'-')}</strong></td>
+      <td><span class="tag-badge tag-sdk">${esc(a.action||'')}</span></td>
+      <td style="font-size:12px;color:var(--text2)">${esc(a.details||'-')}</td>
+      <td class="mono" style="font-size:11px;color:var(--muted)">${esc(a.ip||'-')}</td>
+    </tr>`).join('')||'<tr><td colspan="5" style="color:var(--muted)">No audit records found.</td></tr>';
+}
+async function clearAudit(){
+  if(!confirm('Clear all audit trail records?'))return;
+  try{await api('/api/audit',{method:'DELETE'});toast('Audit trail cleared');await loadAudit();}
+  catch(e){toast(e.message)}
+}
+async function loadSettings(){
+  try{
+    const d=await api('/api/settings');
+    if(d.panel_name){
+      document.getElementById('setPanelName').value=d.panel_name;
+      applyBrandName(d.panel_name);
+    }
+    if(d.username)document.getElementById('setUsername').value=d.username;
+  }catch(e){}
+}
+function applyBrandName(name){
+  if(!name)return;
+  const s=document.getElementById('sidebarBrandTitle');if(s)s.textContent=name;
+  const l=document.getElementById('loginBrandTitle');if(l)l.textContent=name;
+  document.title=name+' — Runtime Console';
+}
+async function saveSettings(){
+  try{
+    const d=await api('/api/settings',{method:'POST',body:JSON.stringify({
+      panel_name:document.getElementById('setPanelName').value.trim(),
+      new_username:document.getElementById('setUsername').value.trim(),
+      current_password:document.getElementById('setCurPass').value,
+      new_password:document.getElementById('setNewPass').value
+    })});
+    if(d.token){token=d.token;localStorage.setItem('fs_token',token);}
+    if(d.panel_name)applyBrandName(d.panel_name);
+    document.getElementById('setCurPass').value='';
+    document.getElementById('setNewPass').value='';
+    toast('Settings saved');
+    await loadAudit();
+  }catch(e){toast(e.message)}
+}
+fetch('/api/brand').then(r=>r.json()).then(d=>{if(d.panel_name)applyBrandName(d.panel_name);}).catch(()=>{});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.edit)return editLoader(b.dataset.edit);
+  if(b.dataset.del){if(confirm('Delete loader '+b.dataset.del+'?')){await api('/api/loaders/'+encodeURIComponent(b.dataset.del),{method:'DELETE'});toast('Deleted');await boot()}return}
+  if(b.dataset.ticket)return soTicket(b.dataset.ticket);
+  if(b.dataset.tab){applyTab(b.dataset.tab, b);return}
+});
+document.getElementById('loginBtn').addEventListener('click',login);
+document.getElementById('logoutBtn').addEventListener('click',logout);
+document.getElementById('menuBtn').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));
+document.getElementById('saveLoader').addEventListener('click',saveLoader);
+document.getElementById('toggleLogsBtn').addEventListener('click',async()=>{const r=await api('/api/logs/toggle',{method:'POST',body:JSON.stringify({})});toast(r.logs_enabled?'Panel logs enabled':'Panel logs disabled');await loadLogs()});
+document.getElementById('refreshLogs').addEventListener('click',loadLogs);
+document.getElementById('clearLogsBtn').addEventListener('click',async()=>{if(confirm('Clear all logs?')){await api('/api/logs',{method:'DELETE'});toast('Logs cleared');await loadLogs()}});
+document.getElementById('logTagFilter').addEventListener('change',loadLogs);
+document.getElementById('logLoaderFilter').addEventListener('input',loadLogs);
+document.getElementById('logSearchFilter').addEventListener('input',loadLogs);
+document.getElementById('goLogsBtn').addEventListener('click',()=>applyTab('logs'));
+if(token)boot().catch(()=>logout());
+async function loadGatewayLogs(){
+  try{
+    const d=await api('/api/gateway/logs?limit=80');
+    document.getElementById('gwLogsBody').innerHTML=(d.logs||[]).map(l=>
+      `<div class="log-row"><span class="mono">${esc(l.ts)}</span> <strong>[${esc(l.stage)}]</strong> <span>${esc(l.status)}</span> <span class="mono">${esc(l.error_code)}</span> ${esc(l.slot_id)} (${esc(l.package_name)}) — ${esc(l.message)}</div>`
+    ).join('')||'<div style="color:var(--muted)">No gateway logs</div>';
+  }catch(e){console.warn(e)}
+}
+async function clearGatewayLogs(){
+  if(!confirm('Clear all gateway proxy logs?'))return;
+  try{await api('/api/gateway/logs',{method:'DELETE'});toast('Gateway logs cleared');await loadGatewayLogs();}
+  catch(e){toast(e.message)}
+}
+async function loadApiKeys(){
+  try{
+    const d=await api('/api/api-keys');
+    document.getElementById('apiKeysBody').innerHTML=(d.keys||[]).map(k=>{
+      const exp=k.expires_at?new Date(k.expires_at):null;
+      const isExp=exp && exp.getTime()<=Date.now();
+      const statusText=k.revoked?'REVOKED':(isExp?'EXPIRED':'ACTIVE');
+      const statusOff=k.revoked||isExp;
+      return `
+      <tr>
+        <td><strong>${esc(k.name)}</strong></td>
+        <td class="mono">${esc(k.key_prefix)}</td>
+        <td><span class="pill ${statusOff?'off':''}">${statusText}</span></td>
+        <td class="mono" style="font-size:11px">${exp?esc(exp.toISOString().replace('T',' ').slice(0,16)):'Never'}</td>
+        <td class="mono" style="font-size:11px">${k.last_used_at?esc(String(k.last_used_at).replace('T',' ').slice(0,16)):'Never'}</td>
+        <td><div class="row">
+          ${k.revoked?'':`<button class="btn sec sm" onclick="revokeApiKey(${k.id})">Revoke</button>`}
+          <button class="btn dgr sm" onclick="deleteApiKey(${k.id})">Delete</button>
+        </div></td>
+      </tr>`;
+    }).join('')||'<tr><td colspan="6" style="color:var(--muted)">No API keys generated yet.</td></tr>';
+  }catch(e){console.warn(e)}
+}
+async function createApiKey(){
+  try{
+    const name=document.getElementById('apiKeyName').value.trim()||'AI Control Key';
+    const sel=document.getElementById('apiKeyTtl').value;
+    const ttlHours=sel==='custom'?Number(document.getElementById('apiKeyCustomHrs').value.trim()||0):Number(sel||0);
+    const d=await api('/api/api-keys',{method:'POST',body:JSON.stringify({name,ttl_hours:ttlHours})});
+    document.getElementById('apiKeyName').value='';
+    document.getElementById('newApiKeyVal').textContent=d.token;
+    document.getElementById('newApiKeyBanner').classList.remove('hidden');
+    toast('API key generated');
+    await loadApiKeys();
+  }catch(e){toast(e.message)}
+}
+function copyNewApiKey(){
+  const v=document.getElementById('newApiKeyVal').textContent;
+  navigator.clipboard?.writeText(v).then(()=>toast('Copied to clipboard')).catch(()=>toast('Select and copy manually'));
+}
+async function revokeApiKey(id){
+  try{await api('/api/api-keys/'+id+'/revoke',{method:'POST'});toast('API key revoked');await loadApiKeys();}
+  catch(e){toast(e.message)}
+}
+async function deleteApiKey(id){
+  if(!confirm('Permanently delete this API key?'))return;
+  try{await api('/api/api-keys/'+id,{method:'DELETE'});toast('API key deleted');await loadApiKeys();}
+  catch(e){toast(e.message)}
+}
+</script>
+</body>
+</html>
